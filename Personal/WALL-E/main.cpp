@@ -2,6 +2,7 @@
 #include <math.h>
 #include <iostream>
 
+
 using namespace std;
 
 //Observador
@@ -339,7 +340,7 @@ void cabeza(){
         glRotated(90,1,0,0);
         glRotated(-90,0,0,1);
         glScaled(2,2,2);
-
+        // ojos
         visor(1.2, -0.45);
         visor(-1.2, 0.45);
 
@@ -354,6 +355,40 @@ void cabeza(){
     glPopMatrix();
 }
 
+void pinza(float posy1, float posy2, float posz, float rotp){
+    glPushMatrix();
+        glColor3ub(140, 120, 40);
+        glTranslated(-12.7, posy1, posz);
+        glRotated(rotp*-1,0,0,1);
+        glScaled(0.1, 0.7, 0.5);
+        glutSolidCube(2);
+    glPopMatrix();
+    glPushMatrix();
+        glColor3ub(140, 120, 40);
+        glTranslated(-12.7, posy2, posz);
+        glRotated(rotp,0,0,1);
+        glScaled(0.1, 0.7, 0.5);
+        glutSolidCube(2);
+    glPopMatrix();
+}
+
+void mano(float posy,float posz, float rot, float posmy){
+    //extencion
+    glPushMatrix();
+        glColor3ub(140, 120, 40);
+        glTranslated(-9.5, posy, posz);
+        glRotated(rot, 0,0,1);
+        glScaled(2.4, 0.4, 0.4);
+        glutSolidCube(2);
+    glPopMatrix();
+    //muñeca
+    glPushMatrix();
+        glColor3ub(202, 213, 226);
+        glTranslated(-12, posmy, posz);
+        glutSolidSphere(0.7,20,20);
+    glPopMatrix();
+}
+
 void walle(){
     rueda(5.0, 5.1, -7.0, 3.0);
     rueda(-5.0, 4.1, 7.0, 2.0);
@@ -365,6 +400,10 @@ void walle(){
     brazo(12.4,-5.7,15);
     soporte();
     cabeza();
+    mano(13,5.7,0,13);
+    mano(12,-5.7,-15,12.7);
+    pinza(12.3,14,5.7,40);
+    pinza(11.8,13.5,-5.7,40);
 }
 
 void dibujar(){
