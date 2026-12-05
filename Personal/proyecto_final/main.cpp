@@ -8,13 +8,17 @@ using namespace std;
 GLuint arregloTexturas[25];
 
 //Observador
-float camaraX   = -20;
-float camaraY   = 10;
-float camaraZ   = 20;
+float camaraX   = 40;
+float camaraY   = 40;
+float camaraZ   = -10;
 
-float radio     = 42;
-float angulo    = 2.55;
-float centroY   = 10;
+float radio = 42;
+float angulo = 2.55;
+float centroX = 0;
+float centroY = 40;
+float centroZ = 0;
+float movimientoCamara = 0.5;
+float inclinacion = 0;
 
 GLUquadric* quad;
 
@@ -27,7 +31,7 @@ float velCalibracion = 1.2;
 // Desplazamiento WALLE
 bool iniciarAnimacion = false;
 bool movReversa = false;
-float desplaza = 50;
+float desplaza = 80; // 80 para el walle estatico y 50 para la primera parte
 
 // Giro WALLE
 bool giroWalle = false;
@@ -60,6 +64,41 @@ bool iniciarDesastre = false;
 float posDesastreX   = -200;
 float anguloDesastre = 0;
 
+// Variables de los portales
+bool abrirPortal1  = false;
+float escalaPortal1 = 0;
+
+bool abrirPortal2  = false;
+float escalaPortal2 = 0;
+
+float velPortal    = 0.03; // Velocidad de apertura
+float giroPortal   = 0;
+
+// Animacion EVA (descenso)
+bool iniciarDescensoEva = false;
+float posYEva           = 150; // Inicia arriba
+float destinoYEva       = 4;  // Altura final al descender
+float velDescensoEva    = 0.25;
+
+// Giro conjunto WALL-E + EVA
+bool girarConjunto      = false;
+float anguloConjunto    = 0;
+float velConjunto       = 0.6;
+
+// Elevacion conjunta WALL-E + EVA
+bool elevarConjunto     = false;
+float alturaConjunto    = 0;
+float topeElevacion     = 80;
+float velElevacion      = 0.2;
+
+//NAVE
+// Desplazamiento de la NAve
+float velocidadNave = 1;
+float desplazaNave = -50;
+bool iniciarNave = false;
+float escalaPropulsor = 1;
+bool encogiendoPropulsor = true;
+
 void loadTextureFromFile(const char* filename, int index){
     RgbImage theTextMap(filename);
     glGenTextures(1, &arregloTexturas[index]);
@@ -72,15 +111,16 @@ void loadTextureFromFile(const char* filename, int index){
 }
 
 void cargarImagenes(){
-    loadTextureFromFile("texturas/suelo4.bmp", 0);
-    loadTextureFromFile("texturas/suelo3.bmp", 1);
+    loadTextureFromFile("texturas/suelo4.bmp", 0); //principal
+    loadTextureFromFile("texturas/suelo3.bmp", 1); //camino
     loadTextureFromFile("texturas/basura1.bmp", 2); //monticulo1
     loadTextureFromFile("texturas/basura3.bmp", 3); //monticulo2
     loadTextureFromFile("texturas/basura5.bmp", 4); //torre1
     loadTextureFromFile("texturas/basura4.bmp", 5); //torre2
-    loadTextureFromFile("texturas/fondo2.bmp", 6); //torre2
+    loadTextureFromFile("texturas/fondo2.bmp", 6); //fondo escenario simulacion
     loadTextureFromFile("texturas/desastre.bmp", 7);
-    //espacios reservados
+    loadTextureFromFile("texturas/portal.bmp", 8);
+    loadTextureFromFile("texturas/propulsor.bmp", 9);
     loadTextureFromFile("texturas/frente.bmp",10);
     loadTextureFromFile("texturas/atras.bmp",11);
     loadTextureFromFile("texturas/derecha.bmp",12);
@@ -95,6 +135,7 @@ void cargarImagenes(){
     loadTextureFromFile("texturas/centrorueda.bmp",21);
     loadTextureFromFile("texturas/puerta1.bmp",22);
     loadTextureFromFile("texturas/basura1.bmp",23);
+    //texturas extras
 }
 
 void iniciarVentana(int w, int h){
@@ -136,43 +177,32 @@ void bloqueTexturizado(float sx, float sy, float sz, int idTextura) {
     glEnable(GL_TEXTURE_2D);
     glBindTexture(GL_TEXTURE_2D, arregloTexturas[idTextura]);
     glBegin(GL_QUADS);
-        // Frente (+Z)
-        //glNormal3f(0, 0, 1);
+
         glTexCoord2d(0, 0); glVertex3d(-hx, -hy, hz);
         glTexCoord2d(2, 0); glVertex3d( hx, -hy, hz);
         glTexCoord2d(2, 2); glVertex3d( hx,  hy, hz);
         glTexCoord2d(0, 2); glVertex3d(-hx,  hy, hz);
 
-        // Atras (-Z)
-        //glNormal3f(0, 0, -1);
         glTexCoord2d(2, 0); glVertex3d(-hx, -hy, -hz);
         glTexCoord2d(2, 2); glVertex3d(-hx,  hy, -hz);
         glTexCoord2d(0, 2); glVertex3d( hx,  hy, -hz);
         glTexCoord2d(0, 0); glVertex3d( hx, -hy, -hz);
 
-        // Derecha (+X)
-        //glNormal3f(1, 0, 0);
         glTexCoord2d(2, 0); glVertex3d(hx, -hy,  hz);
         glTexCoord2d(2, 2); glVertex3d(hx,  hy,  hz);
         glTexCoord2d(0, 2); glVertex3d(hx,  hy, -hz);
         glTexCoord2d(0, 0); glVertex3d(hx, -hy, -hz);
 
-        // Izquierda (-X)
-        //glNormal3f(-1, 0, 0);
         glTexCoord2d(0, 0); glVertex3d(-hx, -hy, -hz);
         glTexCoord2d(2, 0); glVertex3d(-hx, -hy,  hz);
         glTexCoord2d(2, 2); glVertex3d(-hx,  hy,  hz);
         glTexCoord2d(0, 2); glVertex3d(-hx,  hy, -hz);
 
-        // Arriba (+Y)
-        //glNormal3f(0, 1, 0);
         glTexCoord2d(0, 1); glVertex3d(-hx, hy, -hz);
         glTexCoord2d(0, 0); glVertex3d(-hx, hy,  hz);
         glTexCoord2d(1, 0); glVertex3d( hx, hy,  hz);
         glTexCoord2d(1, 1); glVertex3d( hx, hy, -hz);
 
-        // Abajo (-Y)
-        //glNormal3f(0, -1, 0);
         glTexCoord2d(0, 0); glVertex3d(-hx, -hy, -hz);
         glTexCoord2d(1, 0); glVertex3d( hx, -hy, -hz);
         glTexCoord2d(1, 1); glVertex3d( hx, -hy,  hz);
@@ -201,17 +231,17 @@ void camino(float x, float z, float rotY, float largo) {
         glRotated(rotY, 0, 1, 0);
 
         glPushMatrix();
-            glTranslated(0.0, 0.02, 0.0);
+            glTranslated(0, 0.02, 0);
             bloqueTexturizado(largo, 0.04, 3.2, 1);
         glPopMatrix();
 
         glPushMatrix();
-            glTranslated(0.0, 0.03, -1.75);
+            glTranslated(0, 0.03, -1.75);
             bloqueTexturizado(largo, 0.06, 0.45, 1);
         glPopMatrix();
 
         glPushMatrix();
-            glTranslated(0.0, 0.03, 1.75);
+            glTranslated(0, 0.03, 1.75);
             bloqueTexturizado(largo, 0.06, 0.45, 1);
         glPopMatrix();
     glPopMatrix();
@@ -253,8 +283,8 @@ void monticulo2(float x, float z, float rotY, float escala) {
         glPopMatrix();
 
         glPushMatrix();
-            glTranslated(-0.7, 2.0, 0.1);
-            glRotated(7.0, 0, 0, 1);
+            glTranslated(-0.7, 2, 0.1);
+            glRotated(7, 0, 0, 1);
             bloqueTexturizado(4.8, 1.1, 3.6, 3);
         glPopMatrix();
     glPopMatrix();
@@ -315,12 +345,12 @@ void torre2(float x, float z, float escalaXZ, float escalaY) {
 void escenario() {
     suelo();
 
-    // Camino principal (eje X) + dos extensiones laterales (eje Z) -> forma de cruz
+    // Camino principal (eje X) + dos extensiones laterales
     camino(  0, 0,  0, 140);
     camino(-35, 0, 90,  80);
     camino( 35, 0, 90,  80);
 
-    // Monticulos tipo 1 repartidos en zonas libres (evitando la cruz)
+    // Monticulos tipo 1 repartidos en zonas libres
     monticulo1(-70,  45, 2.2);
     monticulo1(-15,  55, 2.0);
     monticulo1( 15, -55, 2.1);
@@ -336,14 +366,14 @@ void escenario() {
     monticulo2(-65, -72,  10, 2.5);
     monticulo2( 65,  72, -15, 2.4);
 
-    // Torres tipo 1 escaladas para el mapa grande
+    // Torres tipo 1
     torre1(-68, -52, 2.1, 2.0);
     torre1( 16, -78, 2.2, 2.3);
     torre1( 74,  52, 2.0, 2.1);
     torre1(-16,  78, 2.1, 2.2);
     torre1(-85,  65, 1.9, 1.8);
 
-    // Torres tipo 2 escaladas para el mapa grande
+    // Torres tipo 2
     torre2(-18, -52, 2.3, 2.2);
     torre2( 58,  22, 2.2, 2.0);
     torre2(-58, -22, 2.1, 2.1);
@@ -603,7 +633,7 @@ void visor(float posx, float trx, float inv){
         // back
         glPushMatrix();
             glColor3ub(47, 51, 52);
-            glTranslated(0.0, 0.0, 0);
+            glTranslated(0, 0, 0);
             gluDisk(gluNewQuadric(), 0, 0.9, 20, 20);
         glPopMatrix();
 
@@ -617,13 +647,13 @@ void visor(float posx, float trx, float inv){
 
         // Circulo grande del ojo
         glPushMatrix();
-            glTranslated(0.0, 0.0, 2.24);
+            glTranslated(0, 0, 2.24);
             glColor3ub(255, 255, 255);
             glEnable(GL_TEXTURE_2D);
             glBindTexture(GL_TEXTURE_2D, arregloTexturas[18]);
             quad = gluNewQuadric();
             gluQuadricTexture(quad, 1);
-            gluDisk(quad, 0.0, 0.78, 30, 1);
+            gluDisk(quad, 0, 0.78, 30, 1);
             glDisable(GL_TEXTURE_2D);
         glPopMatrix();
 
@@ -635,7 +665,7 @@ void visor(float posx, float trx, float inv){
             glBindTexture(GL_TEXTURE_2D, arregloTexturas[19]);
             quad = gluNewQuadric();
             gluQuadricTexture(quad, 1);
-            gluDisk(quad, 0.0, 0.35, 30, 1);
+            gluDisk(quad, 0, 0.35, 30, 1);
             glDisable(GL_TEXTURE_2D);
         glPopMatrix();
     glPopMatrix();
@@ -645,7 +675,7 @@ void moverCabeza(){
     float anguloTope = -90; // tope hasta donde llegua el mov de cabeza
 
     if(movCabeza2){
-        anguloTope = 90; // funciona como switch para cambiar de lado
+        anguloTope = 90; // switch para cambiar de lado
     }
 
     float anguloObjetivo = movCabeza ? anguloTope : 0;
@@ -852,9 +882,9 @@ void MiWalle(){
 void desastre(){
     if(iniciarDesastre){
         if(posDesastreX < 100){
-            posDesastreX += 0.02; // Avance muy lento por el escenario
+            posDesastreX += 0.02;
         }
-        anguloDesastre += 0.2; // Giro muy lento continuo
+        anguloDesastre += 0.2;
         if(anguloDesastre >= 360){
             anguloDesastre -= 360;
         }
@@ -874,13 +904,13 @@ void desastre(){
 
 void fondo(){
     glPushMatrix();
-        glDisable(GL_LIGHTING); // Evita que la luz oscurezca la mitad del cielo
+        glDisable(GL_LIGHTING);
         glColor3ub(255, 255, 255);
         glEnable(GL_TEXTURE_2D);
         glBindTexture(GL_TEXTURE_2D, arregloTexturas[6]);
 
-        glRotated(-90, 1, 0, 0); // Endereza los polos de la esfera hacia arriba/abajo
-        glRotated(90, 0, 0, 1); // Endereza los polos de la esfera hacia arriba/abajo
+        glRotated(-90, 1, 0, 0);
+        glRotated(90, 0, 0, 1);
         quad = gluNewQuadric();
         gluQuadricTexture(quad, 1);
         gluSphere(quad, 165, 40, 40);
@@ -890,45 +920,452 @@ void fondo(){
     glPopMatrix();
 }
 
+void actualizarPortales(){
+    // Portal 1 (tecla 5)
+    float obj1 = abrirPortal1 ? 1 : 0;
+    if(escalaPortal1 < obj1){
+        escalaPortal1 += velPortal;
+        if(escalaPortal1 > obj1) escalaPortal1 = obj1;
+    } else if(escalaPortal1 > obj1){
+        escalaPortal1 -= velPortal;
+        if(escalaPortal1 < obj1) escalaPortal1 = obj1;
+    }
+
+    // Portal 2 (tecla 6)
+    float obj2 = abrirPortal2 ? 1 : 0;
+    if(escalaPortal2 < obj2){
+        escalaPortal2 += velPortal;
+        if(escalaPortal2 > obj2) escalaPortal2 = obj2;
+    } else if(escalaPortal2 > obj2){
+        escalaPortal2 -= velPortal;
+        if(escalaPortal2 < obj2) escalaPortal2 = obj2;
+    }
+
+    // Giro
+    giroPortal += 0.8;
+    if(giroPortal >= 360) giroPortal -= 360;
+}
+
+void dibujarPortal(float x, float y, float z, float radioMax, float escala, float rotY, float rotX){
+    if(escala <= 0.001f) return;
+
+    glPushMatrix();
+        glDisable(GL_LIGHTING);
+        glTranslated(x, y, z);
+        glScaled(escala, escala, escala);
+        glRotated(rotY, 0, 1, 0);
+        glRotated(rotX, 1, 0, 0);
+        glRotated(giroPortal, 0, 0, 1);
+
+        glColor3ub(255, 255, 255);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, arregloTexturas[8]);
+
+        quad = gluNewQuadric();
+        gluQuadricTexture(quad, 1);
+        gluDisk(quad, 0.0, radioMax, 40, 1);
+
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_LIGHTING);
+    glPopMatrix();
+}
+
+void portales(){
+    actualizarPortales();
+    dibujarPortal(80, 80, -90, 20, escalaPortal1, 0, 0);
+    dibujarPortal(80, 80,  90, 20, escalaPortal2, 180, 0);
+}
+
+// NAVE
+// Dibujar una esfera escalada
+void esfera(float x, float y, float z,float sx, float sy, float sz,float r, float g, float b) {
+    glPushMatrix();
+        glTranslatef(x, y, z);
+        glScalef(sx, sy, sz);
+        glColor3f(r, g, b);
+        glutSolidSphere(1, 32, 32);
+    glPopMatrix();
+}
+
+// Dibujar un cubo escalado
+void cubo(float x, float y, float z,float sx, float sy, float sz,float r, float g, float b) {
+    glPushMatrix();
+        glTranslatef(x, y, z);
+        glScalef(sx, sy, sz);
+        glColor3f(r, g, b);
+        glutSolidCube(1.0);
+    glPopMatrix();
+}
+
+// Cilindro orientado horizontalmente
+void cilindroHorizontal(float x, float y, float z, float radio, float altura,float r, float g, float b) {
+    glPushMatrix();
+        glTranslatef(x, y, z);
+        glRotatef(90, 0, 1, 0);
+        glColor3f(r, g, b);
+        GLUquadric* cilindro = gluNewQuadric();
+        gluQuadricNormals(cilindro, GLU_SMOOTH);
+        gluCylinder(cilindro, radio, radio, altura, 24, 8);
+        gluDeleteQuadric(cilindro);
+    glPopMatrix();
+}
+
+void cuerpoNave() {
+    // Estructura principal
+    esfera(0, 0, 0, 2.7, 1.05, 0.75,0.78, 0.82, 0.88);
+
+    // Parte inferior oscura
+    esfera(-0.1, 0, -0.38, 2.45, 0.92, 0.40,0.30, 0.35, 0.42);
+
+    // Cubierta superior
+    esfera(-0.25, 0, 0.48, 2.15, 0.90, 0.30,0.90, 0.93, 0.98);
+
+    // Cabina frontal
+    esfera(1.85, 0, 0.52, 0.85, 0.77, 0.38,0.05, 0.30, 0.65);
+
+    // Brillo de la cabina
+    esfera(2.05, 0, 0.73, 0.48, 0.56, 0.13,0.15, 0.65, 0.95);
+
+    // Ventanas laterales
+    for (int lado = -1; lado <= 1; lado += 2) {
+
+        for (int i = 0; i < 4; i++) {
+            esfera(0.4 - i * 0.65,lado * 0.91,0.30,0.22, 0.055, 0.16,0.05, 0.55, 0.90);
+        }
+    }
+}
+
+void alas() {
+    for (int lado = -1; lado <= 1; lado += 2) {
+        // Ala principal
+        cubo(-0.5, lado * 1.45, -0.05,2.1, 1.0, 0.13,0.68, 0.73, 0.82);
+
+        // Punta del ala
+        esfera(-0.5, lado * 1.95, -0.05,0.65, 0.25, 0.10,0.25, 0.38, 0.55);
+
+        // Luces de las alas
+        esfera(-0.5, lado * 2.05, 0.08,0.13, 0.13, 0.13,0.0, 0.85, 1.0);
+    }
+}
+
+void animarPropulsor(){
+    /*
+    if(!iniciarNave){
+        escalaPropulsor = 1;
+        return;
+    }
+    */
+    float velocidadPulso = 0.14; // Ajusta velocidad de encoge y vuelve
+    if(encogiendoPropulsor){
+        escalaPropulsor -= velocidadPulso;
+        if(escalaPropulsor <= 0.45){
+            escalaPropulsor = 0.45;
+            encogiendoPropulsor = false;
+        }
+    } else {
+        escalaPropulsor += velocidadPulso;
+        if(escalaPropulsor >= 1.15){
+            escalaPropulsor = 1.15;
+            encogiendoPropulsor = true;
+        }
+    }
+}
+
+void conoPropulsion(float x, float y, float z){
+    glPushMatrix();
+        glDisable(GL_LIGHTING);
+        glEnable(GL_TEXTURE_2D);
+        glBindTexture(GL_TEXTURE_2D, arregloTexturas[9]);
+
+        glColor3f(1, 1, 1);
+        glTranslatef(x, y, z);
+        glRotatef(-90, 0, 1, 0); // Apunta el cono hacia atrás (-X)
+        glScalef(1, 1, escalaPropulsor); // Encoge y vuelve rápido en su largo
+
+        GLUquadric* cono = gluNewQuadric();
+        gluQuadricTexture(cono, GL_TRUE);
+        gluQuadricNormals(cono, GLU_SMOOTH);
+        gluCylinder(cono, 0.26, 0.05, 1.2, 24, 8);
+
+        gluDeleteQuadric(cono);
+        glDisable(GL_TEXTURE_2D);
+        glEnable(GL_LIGHTING);
+    glPopMatrix();
+}
+
+void motores() {
+    for (int lado = -1; lado <= 1; lado += 2) {
+        for (int nivel = 0; nivel < 2; nivel++) {
+
+            float z = (nivel == 0) ? 0.30 : -0.35;
+            float y = lado * 0.58;
+
+            // Carcasa del motor
+            cilindroHorizontal(-3.1, y, z, 0.30, 0.85, 0.38, 0.43, 0.52);
+
+            // Cono texturizado animado en vez de la esfera
+            conoPropulsion(-3.1f, y, z);
+
+            // Anillo exterior
+            glPushMatrix();
+                glTranslatef(-3.12, y, z);
+                glRotatef(90, 0, 1, 0);
+                glColor3f(0.15, 0.55, 0.95);
+                glutSolidTorus(0.055, 0.31, 12, 24);
+            glPopMatrix();
+        }
+    }
+}
+
+void soportes() {
+    for (int lado = -1; lado <= 1; lado += 2) {
+        // Patas
+        cubo(-0.6, lado * 0.65, -0.82, 0.16, 0.16, 0.75,0.30, 0.34, 0.40);
+        // Bases
+        esfera(-0.6, lado * 0.65, -1.18, 0.38, 0.30, 0.10,0.12, 0.16, 0.22);
+    }
+}
+
+void detalles() {
+
+    // Antenas superiores
+    cilindroHorizontal(0, 0, 0,0.07, 0.01,0.30, 0.35, 0.40);
+    esfera(-1.0, 0, 0.85,0.12, 0.12, 0.12,0.0, 0.85, 1.0);
+
+    // Luces de navegacion
+    esfera(2.2, 0.65, 0.10,0.12, 0.12, 0.12,0.0, 1.0, 1.0);
+    esfera(2.2, -0.65, 0.10,0.12, 0.12, 0.12,1.0, 0.15, 0.15);
+
+    // Franja decorativa lateral
+    for (int lado = -1; lado <= 1; lado += 2) {
+        cubo(-0.5, lado * 1.02, -0.10,2.0, 0.035, 0.08,0.05, 0.55, 0.90);
+    }
+}
+
+void Nave() {
+    glPushMatrix();
+        glTranslated(80, 80, -145);
+        glScaled(8,8,8);
+        glRotated(-90,1,0,0);
+        glRotated(-90,0,0,1);
+
+        cuerpoNave();
+        alas();
+        motores();
+        soportes();
+        detalles();
+    glPopMatrix();
+}
+
+void MiNave(){
+    glPushMatrix();
+        if(iniciarNave){
+            desplazaNave += 0.2;
+        }
+
+        glTranslated(0,0,desplazaNave);
+        Nave();
+    glPopMatrix();
+    animarPropulsor();
+}
+
+// PERSONAJE EVA
+// esfera base - con diferentes proporciones
+void esferaEva(float x, float y, float z,float sx, float sy, float sz,float r, float g, float b) {
+    glPushMatrix();
+        glTranslatef(x, y, z);
+        glScalef(sx, sy, sz);
+        glColor3f(r, g, b);
+        glutSolidSphere(1.0, 25, 25);
+    glPopMatrix();
+}
+
+// Cuerpo EVA
+void cuerpoEva() {
+    // Cuerpo blanco
+    esferaEva(0, 2.7, 0,0.85, 1.55, 0.65,0.90, 0.93, 0.97);
+    // Parte inferior
+    esferaEva(0, 1.5, 0,0.55, 0.65, 0.52,0.88, 0.92, 0.96);
+}
+
+
+// Dibuja la cabeza y los ojos
+void cabezaEva() {
+    // Cabeza
+    esferaEva(0, 4.7, 0,1.05, 0.90, 0.80,0.94, 0.96, 0.99);
+    // Borde del visor
+    esferaEva(0, 4.65, 0.66,0.87, 0.53, 0.16,0.35, 0.47, 0.58);
+    // Visor oscuro
+    esferaEva(0, 4.65, 0.76,0.79, 0.45, 0.12,0.01, 0.04, 0.12);
+    // Ojos
+    esferaEva(-0.34, 4.67, 0.87,0.19, 0.23, 0.07,0, 0.70, 0.95);
+    esferaEva(0.34, 4.67, 0.87,0.19, 0.23, 0.07,0, 0.70, 0.95);
+}
+
+
+// Dibuja los brazos
+void brazosEva() {
+    // Brazo izquierdo
+    glPushMatrix();
+        glTranslatef(-1.0, 3.0, 0);
+        glRotatef(-12, 0, 0, 1);
+        glScalef(0.24, 0.90, 0.30);
+        glColor3f(0.90, 0.94, 0.98);
+        glutSolidSphere(1.0, 20, 20);
+    glPopMatrix();
+
+    // Brazo derecho
+    glPushMatrix();
+        glTranslatef(1.0, 3.0, 0);
+        glRotatef(12, 0, 0, 1);
+        glScalef(0.24, 0.90, 0.30);
+        glColor3f(0.90, 0.94, 0.98);
+        glutSolidSphere(1.0, 20, 20);
+    glPopMatrix();
+}
+
+
+// Personaje completo
+void dibujarEva() {
+
+    glPushMatrix();
+        cuerpoEva();
+        cabezaEva();
+        brazosEva();
+    glPopMatrix();
+}
+
+void eva(){
+    if(iniciarDescensoEva){
+        if(posYEva > destinoYEva){
+            posYEva -= velDescensoEva;
+            if(posYEva < destinoYEva) posYEva = destinoYEva;
+        }
+    } else {
+        // Si se desactiva sube
+        if(posYEva < 45){
+            posYEva += velDescensoEva;
+            if(posYEva > 45) posYEva = 45;
+        }
+    }
+
+    //EVA
+    glPushMatrix();
+        glColor3ub(235, 240, 245);
+        glTranslated(10, posYEva, 0);
+        glRotated(-90,0,1,0);
+        glScaled(5,5,5);
+        dibujarEva();
+    glPopMatrix();
+}
+
+void giroPersonajes(){
+    if(girarConjunto){
+        anguloConjunto += velConjunto;
+        if(anguloConjunto >= 360){
+            anguloConjunto -= 360;
+        }
+    }
+    glRotated(anguloConjunto, 0, 1, 0);
+}
+
+void elevacionPersonajes(){
+    float objetivoElev = elevarConjunto ? topeElevacion : 0;
+
+    if(alturaConjunto < objetivoElev){
+        alturaConjunto += velElevacion;
+        if(alturaConjunto > objetivoElev) alturaConjunto = objetivoElev;
+    } else if(alturaConjunto > objetivoElev){
+        alturaConjunto -= velElevacion;
+        if(alturaConjunto < objetivoElev) alturaConjunto = objetivoElev;
+    }
+
+    glTranslated(0, alturaConjunto, 0);
+}
+
+void personajesJuntos(){
+    glPushMatrix();
+        // Posicion en el escenario y elevacion conjunta - paquete
+        glTranslated(desplaza, 0, 0);
+        elevacionPersonajes();
+
+        // Giro sobre su propio eje
+        giroPersonajes();
+        glScaled(0.5, 0.5, 0.5);
+
+        // WALL-E y EVA dentro del mismo sistema de coordenadas
+
+        glPushMatrix();
+            glRotated(180,0,1,0);
+            walle();
+        glPopMatrix();
+        eva();
+    glPopMatrix();
+}
+
 void dibujar(){
     inicializarLuces();
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glMatrixMode(GL_MODELVIEW);
     glLoadIdentity();
-    //gluLookAt(camaraX, CamaraY, CamaraZ, 0,0,0,0,1,0);
-    gluLookAt(radio * cos(angulo),camaraY,radio * sin(angulo),0,centroY,0,0,1,0);
+    //gluLookAt(camaraX, camaraY, camaraZ, centroX, 0, centroZ,0,1,0);
+    //gluLookAt(radio * cos(angulo), camaraY, radio * sin(angulo),0,centroY,0,0,1,0);
+    gluLookAt(centroX + radio * cos(angulo),camaraY + inclinacion,centroZ + radio * sin(angulo),centroX,centroY,centroZ,0, 1, 0);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glEnable(GL_BLEND);
     glClearColor(195/255.0, 151/255.0, 126/255.0,1);
 
     fondo();
     cajaEstatica();
-    MiWalle();
+    MiWalle(); // Activar caja() y animacionCaja() dentro de walle()
     escenario();
     desastre();
+    portales();
+    //personajesJuntos();
+    MiNave();
 
     glutSwapBuffers();
 }
 
 void timer(int t){
     glutPostRedisplay();
-    glutTimerFunc(5,timer,0);
+    glutTimerFunc(20,timer,0);
 }
 
 void teclado(unsigned char key, int x, int y){
+    //cout<<"camaraX: "<<camaraX<<"  camaraY: "<<camaraY<<"  camaraz: "<<camaraZ<<"  radio: "<<radio<<"  angulo: "<<angulo<<"  centroY: "<<centroY<<endl;
     switch(key){
-        case 'n':
-            radio -= 0.5;
+        // Subir y bajar
+        case 'w':
+            camaraY += movimientoCamara;
+            centroY += movimientoCamara;
             break;
-        case 'm':
-            radio += 0.5;
+
+        case 's':
+            camaraY -= movimientoCamara;
+            centroY -= movimientoCamara;
             break;
-        case 'j':
-            centroY -= 0.5;
+
+        // Acercar y alejar
+        case '+':
+            radio -= 1.0;
+            if(radio < 5) radio = 5;
             break;
-        case 'k':
-            centroY += 0.5;
+
+        case '-':
+            radio += 1.0;
             break;
+
+        // Rotación de cámara
+        case 'a':
+            angulo += 0.05;
+            break;
+
+        case 'd':
+            angulo -= 0.05;
+            break;
+
+        // animaciones del proyecto
         case 'v':
             calibrarVisores = !calibrarVisores;
             break;
@@ -940,6 +1377,9 @@ void teclado(unsigned char key, int x, int y){
             break;
         case 'i':
             movCabeza2 = !movCabeza2;
+            break;
+        case 'u':
+            iniciarNave = !iniciarNave;
             break;
         case '1':
             soltarCaja = true;
@@ -956,23 +1396,45 @@ void teclado(unsigned char key, int x, int y){
         case '4':
             iniciarDesastre = !iniciarDesastre;
             break;
+        case '5':
+            abrirPortal1 = !abrirPortal1;
+            break;
+        case '6':
+            abrirPortal2 = !abrirPortal2;
+            break;
+        case '7':
+            iniciarDescensoEva = !iniciarDescensoEva;
+            break;
+        case '8':
+            girarConjunto = !girarConjunto;
+            break;
+        case '9':
+            elevarConjunto = !elevarConjunto;
+            break;
+
     }
 }
 
-void teclado_especial(int tecla, int x, int y){
-    //cout<<tecla<<endl;
-    switch(tecla){
+void teclado_especial(int tecla, int x, int y) {
+    switch(tecla) {
         case 100:
-            angulo += 0.3;
+            camaraX -= movimientoCamara;
+            centroX -= movimientoCamara;
             break;
+
         case 101:
-            camaraY += 0.5;
+            camaraX += movimientoCamara;
+            centroX += movimientoCamara;
             break;
+
         case 102:
-            angulo -= 0.3;
+            camaraZ += movimientoCamara;
+            centroZ += movimientoCamara;
             break;
+
         case 103:
-            camaraY -= 0.5;
+            camaraZ -= movimientoCamara;
+            centroZ -= movimientoCamara;
             break;
     }
 }
